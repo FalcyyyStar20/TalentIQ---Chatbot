@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TalentIQ — HR Chatbot</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0a0b0f; --surface: #111318; --surface2: #181c23; --surface3: #1e2330;
+  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+  --accent: #6c63ff; --accent2: #a78bfa; --accent-glow: rgba(108,99,255,0.18);
+  --green: #22d3a0; --green-bg: rgba(34,211,160,0.1);
+  --amber: #f59e0b; --amber-bg: rgba(245,158,11,0.1);
+  --red: #f87171; --red-bg: rgba(248,113,113,0.1);
+  --blue: #60a5fa; --blue-bg: rgba(96,165,250,0.1);
+  --text: #f1f5f9; --text2: #94a3b8; --text3: #475569;
+  --radius: 12px; --radius-lg: 16px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+/* HEADER */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 28px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-icon { width: 36px; height: 36px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.brand-text { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+.brand-sub { font-size: 10px; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
+.status-pill {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--text2);
+}
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+/* MAIN CHAT */
+.chat-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  padding: 0 20px;
+}
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface3) transparent;
+}
+
+/* MESSAGE BUBBLES */
+.msg { max-width: 80%; display: flex; flex-direction: column; gap: 4px; }
+.msg.bot { align-self: flex-start; }
+.msg.user { align-self: flex-end; align-items: flex-end; }
+.msg-header { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+.msg-avatar { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 12px; }
+.msg-name { font-size: 12px; font-weight: 500; color: var(--text2); }
+.msg-time { font-size: 11px; color: var(--text3); }
+.msg-bubble {
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.msg.bot .msg-bubble { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-top-left-radius: 4px; }
+.msg.user .msg-bubble { background: var(--accent); color: white; border-top-right-radius: 4px; }
+.msg-bubble strong { color: var(--accent2); font-weight: 600; }
+.msg.user .msg-bubble strong { color: #fff; }
+.msg-bubble em { font-style: italic; color: var(--text2); }
+.msg-bubble code { background: rgba(108,99,255,0.15); padding: 1px 6px; border-radius: 4px; font-family: 'Menlo', monospace; font-size: 12px; color: var(--accent2); }
+.msg-bubble ul { margin: 6px 0; padding-left: 20px; }
+.msg-bubble li { margin: 4px 0; }
+.msg-bubble p { margin: 5px 0; }
+.msg-bubble p:first-child { margin-top: 0; }
+.msg-bubble p:last-child { margin-bottom: 0; }
+
+/* SPECIAL CARDS INSIDE CHAT */
+.card-msg {
+  width: 100%;
+  max-width: 560px;
+  align-self: flex-start;
+}
+.ats-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.ats-header {
+  padding: 18px 20px;
+  display: flex; align-items: center; gap: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.score-ring-wrap { position: relative; width: 64px; height: 64px; flex-shrink: 0; }
+.score-ring-wrap svg { transform: rotate(-90deg); }
+.score-ring-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 800; }
+.ats-title-row { flex: 1; }
+.ats-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 3px; }
+.ats-summary { font-size: 12px; color: var(--text2); line-height: 1.5; }
+.ats-section { padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.ats-section:last-child { border-bottom: none; }
+.ats-section-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; margin-bottom: 8px; }
+.keyword-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.keyword { font-size: 11px; padding: 3px 9px; border-radius: 20px; border: 1px solid; }
+.keyword.found { border-color: rgba(34,211,160,0.3); color: var(--green); background: var(--green-bg); }
+.keyword.missing { border-color: rgba(248,113,113,0.25); color: var(--red); background: var(--red-bg); }
+.issue-list { display: flex; flex-direction: column; gap: 8px; }
+.issue { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--text2); line-height: 1.5; }
+.issue-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--amber); margin-top: 7px; flex-shrink: 0; }
+
+/* QUESTIONS CARD */
+.q-card-msg { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.q-card-header { padding: 14px 18px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.q-card-header span { font-size: 10px; background: var(--accent-glow); color: var(--accent2); padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+.q-item { padding: 12px 18px; border-bottom: 1px solid var(--border); }
+.q-item:last-child { border-bottom: none; }
+.q-item-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.q-num { font-size: 10px; color: var(--text3); font-weight: 600; letter-spacing: 0.05em; }
+.q-type { font-size: 10px; padding: 2px 7px; border-radius: 20px; font-weight: 600; }
+.q-type-tech { background: var(--blue-bg); color: var(--blue); }
+.q-type-sys { background: var(--green-bg); color: var(--green); }
+.q-type-beh { background: var(--amber-bg); color: var(--amber); }
+.q-type-sit { background: var(--amber-bg); color: var(--amber); }
+.q-text { font-size: 13px; line-height: 1.55; color: var(--text); }
+
+/* FILE PILL IN CHAT */
+.file-msg-pill {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 10px; padding: 10px 14px;
+  font-size: 13px;
+}
+.file-msg-pill .icon { font-size: 18px; color: var(--green); }
+.file-msg-pill .name { font-weight: 500; }
+.file-msg-pill .size { color: var(--text3); font-size: 11px; }
+
+/* TYPING */
+.typing { display: none; align-self: flex-start; }
+.typing.show { display: flex; }
+.typing-bubble { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; border-top-left-radius: 4px; padding: 14px 18px; display: flex; gap: 5px; align-items: center; }
+.typing-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); animation: typingBounce 1.2s infinite; }
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingBounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+
+/* QUICK ACTIONS (suggested prompts) */
+.quick-actions {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  padding: 14px 0 4px;
+}
+.quick-action {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: 'Inter', sans-serif;
+}
+.quick-action:hover { border-color: var(--accent); color: var(--text); background: var(--surface2); }
+
+/* INPUT BAR */
+.input-bar-wrap { padding: 16px 0 24px; flex-shrink: 0; }
+.input-bar {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 14px;
+  padding: 8px 8px 8px 14px;
+  transition: border-color 0.15s;
+}
+.input-bar:focus-within { border-color: var(--accent); }
+.attach-btn {
+  width: 36px; height: 36px; flex-shrink: 0;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text2);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s; font-size: 16px;
+}
+.attach-btn:hover { background: var(--surface3); color: var(--accent2); border-color: var(--accent); }
+.chat-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-size: 14px;
+  font-family: 'Inter', sans-serif;
+  outline: none;
+  padding: 10px 4px;
+}
+.chat-input::placeholder { color: var(--text3); }
+.send-btn {
+  width: 36px; height: 36px; flex-shrink: 0;
+  background: var(--accent); border: none; border-radius: 10px;
+  color: white; font-size: 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.send-btn:hover { background: #5b52e0; }
+.send-btn:active { transform: scale(0.92); }
+.send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.input-hint { font-size: 11px; color: var(--text3); text-align: center; margin-top: 8px; }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.msg, .card-msg { animation: fadeIn 0.3s ease both; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <div class="brand-icon">🎯</div>
+    <div>
+      <div class="brand-text">TalentIQ</div>
+      <div class="brand-sub">HR Chatbot · Powered by Mistral</div>
+    </div>
+  </div>
+  <div class="status-pill">
+    <div class="status-dot"></div>
+    Online
+  </div>
+</div>
+
+<div class="chat-container">
+  <div class="messages" id="messages">
+    <!-- Welcome message -->
+    <div class="msg bot">
+      <div class="msg-header">
+        <div class="msg-avatar">🤖</div>
+        <div class="msg-name">TalentIQ</div>
+      </div>
+      <div class="msg-bubble">
+        👋 Hi! I'm <strong>TalentIQ</strong>, your AI HR assistant.<br/><br/>
+        I can help you with:<ul>
+          <li><strong>ATS resume analysis</strong> — drop a resume and I'll score it</li>
+          <li><strong>Interview prep</strong> — tailored questions for tech roles</li>
+          <li><strong>Resume tips</strong> — how to pass ATS filters</li>
+        </ul>
+        Try uploading a resume using the 📎 button, or ask me anything!
+      </div>
+    </div>
+
+    <!-- Quick actions -->
+    <div class="quick-actions" id="quick-actions">
+      <button class="quick-action" onclick="quickSend('How do I improve my ATS score?')">💡 ATS improvement tips</button>
+      <button class="quick-action" onclick="quickSend('What are common Software Engineer interview questions?')">💬 Common SWE questions</button>
+      <button class="quick-action" onclick="quickSend('How should I format my resume for tech jobs?')">📝 Resume formatting</button>
+      <button class="quick-action" onclick="quickSend('What keywords matter most for tech resumes?')">🔍 Keyword tips</button>
+    </div>
+
+    <div class="typing" id="typing">
+      <div class="typing-bubble">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-bar-wrap">
+    <div class="input-bar">
+      <button class="attach-btn" onclick="document.getElementById('fileInput').click()" title="Upload resume">📎</button>
+      <input type="file" id="fileInput" accept=".pdf,.docx" style="display:none" onchange="handleFileUpload(this)"/>
+      <input type="text" class="chat-input" id="chat-input" placeholder="Message TalentIQ…" onkeydown="if(event.key==='Enter')sendMsg()"/>
+      <button class="send-btn" id="send-btn" onclick="sendMsg()">➤</button>
+    </div>
+    <div class="input-hint">Upload a PDF/DOCX resume to get an ATS score + tailored interview questions</div>
+  </div>
+</div>
+
+<script>
+const BACKEND = 'https://boxy-urgent-nifty.ngrok-free.dev';
+const HEADERS_JSON = { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' };
+const HEADERS_FORM = { 'ngrok-skip-browser-warning': 'true' };
+
+let resumeText = "";
+
+function nowTime() {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function formatBotMessage(text) {
+  let html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  html = html.replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/(?<!\*)\*([^\*\n]+)\*(?!\*)/g, '<em>$1</em>');
+  const lines = html.split('\n');
+  let out = [];
+  let inList = false;
+  for (let line of lines) {
+    const m = line.match(/^[\s]*[\-\*]\s+(.+)$/);
+    if (m) {
+      if (!inList) { out.push('<ul>'); inList = true; }
+      out.push('<li>' + m[1] + '</li>');
+    } else {
+      if (inList) { out.push('</ul>'); inList = false; }
+      if (line.trim()) out.push('<p>' + line + '</p>');
+    }
+  }
+  if (inList) out.push('</ul>');
+  return out.join('');
+}
+
+function scrollToBottom() {
+  const msgs = document.getElementById('messages');
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addUserMsg(text) {
+  const msgs = document.getElementById('messages');
+  const typing = document.getElementById('typing');
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  div.innerHTML = `
+    <div class="msg-header" style="flex-direction:row-reverse"><div class="msg-time">${nowTime()}</div></div>
+    <div class="msg-bubble">${text.replace(/</g, '&lt;')}</div>
+  `;
+  msgs.insertBefore(div, typing);
+  scrollToBottom();
+}
+
+function addBotMsg(html) {
+  const msgs = document.getElementById('messages');
+  const typing = document.getElementById('typing');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.innerHTML = `
+    <div class="msg-header"><div class="msg-avatar">🤖</div><div class="msg-name">TalentIQ</div><div class="msg-time">${nowTime()}</div></div>
+    <div class="msg-bubble">${html}</div>
+  `;
+  msgs.insertBefore(div, typing);
+  scrollToBottom();
+}
+
+function addFilePillMsg(filename, size) {
+  const msgs = document.getElementById('messages');
+  const typing = document.getElementById('typing');
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  div.innerHTML = `
+    <div class="msg-header" style="flex-direction:row-reverse"><div class="msg-time">${nowTime()}</div></div>
+    <div class="file-msg-pill">
+      <span class="icon">📄</span>
+      <div><div class="name">${filename}</div><div class="size">${size}</div></div>
+    </div>
+  `;
+  msgs.insertBefore(div, typing);
+  scrollToBottom();
+}
+
+function addAtsCard(result) {
+  const msgs = document.getElementById('messages');
+  const typing = document.getElementById('typing');
+  const score = result.score || 0;
+  const ringColor = score >= 80 ? '#22d3a0' : score >= 60 ? '#f59e0b' : '#f87171';
+  const offset = 176 - (176 * score / 100);
+  const title = score >= 80 ? 'Excellent ATS Compatibility' : score >= 60 ? 'Good — Some improvements needed' : 'Needs improvement';
+
+  const found = (result.keywords_found || []).map(k => `<span class="keyword found">${k}</span>`).join('') || '<span style="font-size:11px;color:var(--text3)">None detected</span>';
+  const missing = (result.keywords_missing || []).map(k => `<span class="keyword missing">${k}</span>`).join('') || '<span style="font-size:11px;color:var(--text3)">All covered 👍</span>';
+  const issues = (result.issues || []).map(i => `<div class="issue"><div class="issue-dot"></div><div>${i}</div></div>`).join('') || '<div style="font-size:12px;color:var(--text3)">No major issues 🎉</div>';
+
+  const div = document.createElement('div');
+  div.className = 'card-msg';
+  div.innerHTML = `
+    <div class="msg-header" style="margin-bottom:6px"><div class="msg-avatar">🤖</div><div class="msg-name">TalentIQ</div><div class="msg-time">${nowTime()}</div></div>
+    <div class="ats-card">
+      <div class="ats-header">
+        <div class="score-ring-wrap">
+          <svg width="64" height="64" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="28" fill="none" stroke="#1e2330" stroke-width="6"/>
+            <circle cx="32" cy="32" r="28" fill="none" stroke="${ringColor}" stroke-width="6" stroke-dasharray="176" stroke-dashoffset="${offset}" stroke-linecap="round"/>
+          </svg>
+          <div class="score-ring-center" style="color:${ringColor}">${score}</div>
+        </div>
+        <div class="ats-title-row">
+          <div class="ats-title">${title}</div>
+          <div class="ats-summary">${result.summary || ''}</div>
+        </div>
+      </div>
+      <div class="ats-section">
+        <div class="ats-section-label">Keywords found</div>
+        <div class="keyword-row">${found}</div>
+      </div>
+      <div class="ats-section">
+        <div class="ats-section-label">Keywords missing</div>
+        <div class="keyword-row">${missing}</div>
+      </div>
+      <div class="ats-section">
+        <div class="ats-section-label">Issues to fix</div>
+        <div class="issue-list">${issues}</div>
+      </div>
+    </div>
+  `;
+  msgs.insertBefore(div, typing);
+  scrollToBottom();
+}
+
+function addQuestionsCard(questions) {
+  const msgs = document.getElementById('messages');
+  const typing = document.getElementById('typing');
+
+  const typeClass = (t) => {
+    const k = (t || '').toLowerCase();
+    if (k.includes('system')) return 'q-type-sys';
+    if (k.includes('behav')) return 'q-type-beh';
+    if (k.includes('situat')) return 'q-type-sit';
+    return 'q-type-tech';
+  };
+
+  const items = questions.map((q, i) => `
+    <div class="q-item">
+      <div class="q-item-top">
+        <span class="q-num">Q${i+1}</span>
+        <span class="q-type ${typeClass(q.type)}">${q.type}</span>
+      </div>
+      <div class="q-text">${q.text}</div>
+    </div>
+  `).join('');
+
+  const div = document.createElement('div');
+  div.className = 'card-msg';
+  div.innerHTML = `
+    <div class="msg-header" style="margin-bottom:6px"><div class="msg-avatar">🤖</div><div class="msg-name">TalentIQ</div><div class="msg-time">${nowTime()}</div></div>
+    <div class="q-card-msg">
+      <div class="q-card-header">💬 Interview Questions <span>${questions.length} questions</span></div>
+      ${items}
+    </div>
+  `;
+  msgs.insertBefore(div, typing);
+  scrollToBottom();
+}
+
+function showTyping() { document.getElementById('typing').classList.add('show'); scrollToBottom(); }
+function hideTyping() { document.getElementById('typing').classList.remove('show'); }
+
+function hideQuickActions() {
+  const qa = document.getElementById('quick-actions');
+  if (qa) qa.style.display = 'none';
+}
+
+async function sendMsg() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  hideQuickActions();
+  addUserMsg(text);
+  input.value = '';
+  showTyping();
+
+  try {
+    const res = await fetch(BACKEND + '/chat', {
+      method: 'POST',
+      headers: HEADERS_JSON,
+      body: JSON.stringify({ message: text, resume_text: resumeText })
+    });
+    const data = await res.json();
+    hideTyping();
+    addBotMsg(formatBotMessage(data.reply));
+  } catch(e) {
+    hideTyping();
+    addBotMsg(`⚠️ Could not reach the AI backend. Make sure <code>app.py</code> and <code>ngrok</code> are running.`);
+  }
+}
+
+function quickSend(text) {
+  document.getElementById('chat-input').value = text;
+  sendMsg();
+}
+
+async function handleFileUpload(input) {
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];
+  const sizeStr = (file.size / 1024).toFixed(0) + ' KB';
+
+  hideQuickActions();
+  addFilePillMsg(file.name, sizeStr);
+  showTyping();
+
+  const formData = new FormData();
+  formData.append('resume', file);
+
+  try {
+    // 1. Extract text
+    const uploadRes = await fetch(BACKEND + '/upload', { method: 'POST', headers: HEADERS_FORM, body: formData });
+    const uploadData = await uploadRes.json();
+    resumeText = uploadData.text;
+
+    hideTyping();
+    addBotMsg(`✅ Got your resume! Let me analyse it…`);
+    showTyping();
+
+    // 2. ATS analysis
+    const atsRes = await fetch(BACKEND + '/ats', {
+      method: 'POST', headers: HEADERS_JSON,
+      body: JSON.stringify({ text: resumeText })
+    });
+    const atsData = await atsRes.json();
+    const atsResult = JSON.parse(atsData.result);
+
+    hideTyping();
+    addAtsCard(atsResult);
+    showTyping();
+
+    // 3. Questions
+    const qRes = await fetch(BACKEND + '/questions', {
+      method: 'POST', headers: HEADERS_JSON,
+      body: JSON.stringify({ text: resumeText })
+    });
+    const qData = await qRes.json();
+    const questions = JSON.parse(qData.questions);
+
+    hideTyping();
+    addQuestionsCard(questions);
+    addBotMsg(`Here's a breakdown of your resume above. Want me to suggest <strong>specific improvements</strong> based on this analysis? Or ask me anything about the interview questions!`);
+
+  } catch(e) {
+    console.error(e);
+    hideTyping();
+    addBotMsg(`⚠️ Something went wrong analysing the resume. Make sure the backend is running.`);
+  }
+
+  input.value = '';
+}
+</script>
+</body>
+</html>
